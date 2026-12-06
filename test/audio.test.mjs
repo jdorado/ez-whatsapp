@@ -79,7 +79,7 @@ test('transcription errors preserve capture and never expose provider errors or 
 });
 test('real provider event path deduplicates speech and dispatches transcript through the existing watch', async t => {
   const f = await fixture(t); let socket;
-  const lib = { ...f.lib, default: () => (socket = { ev: new EventEmitter(), user: { id: '15551230000:1@s.whatsapp.net' }, end() {} }) };
+  const lib = { ...f.lib, fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }), default: () => (socket = { ev: new EventEmitter(), user: { id: '15551230000:1@s.whatsapp.net' }, end() {} }) };
   const transport = await createTransport(f.store, lib, { fetch: f.fetch });
   t.after(() => transport.close()); await transport.start();
   socket.ev.emit('connection.update', { connection: 'open' });
@@ -130,7 +130,7 @@ test('installed Baileys forwards download cancellation and propagates upstream b
 
 test('provider transport uploads voice as push-to-talk audio and preserves the provider resend message', async t => {
   const f=await fixture(t);let socket,request,settings;
-  const lib={...f.lib,default: options => {
+  const lib={ ...f.lib, fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }), default: options => {
     settings=options;
     return socket={ev:new EventEmitter(),user:{id:'15551230000:1@s.whatsapp.net'},end(){},
       sendMessage:async (_jid,content,{messageId}) => { request=content;return {key:{id:messageId},message:{audioMessage:{url:'https://mmg.whatsapp.net/fixture'}}}; }};

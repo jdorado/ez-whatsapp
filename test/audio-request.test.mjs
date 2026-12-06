@@ -65,7 +65,7 @@ test('account-scoped command recovers only the chosen historical audio, preservi
   const f = await fixture(t, false); await f.store.ingest(row());
   await f.store.ingest({ ...row(), id: 'newer', timestamp: row().timestamp + 1, type: 'conversation', text: 'Newer anchor' });
   const sockets = [];
-  const lib = { ...f.lib, default: () => {
+  const lib = { ...f.lib, fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }), default: () => {
     const socket = { ev: new EventEmitter(), user: { id: '15551230000:1@s.whatsapp.net' }, end() {},
       fetchMessageHistory: async (count, key) => { assert.equal(count, 50); assert.equal(key.remoteJid, chat); assert.equal(key.id, 'newer'); return 'history-receipt'; } };
     sockets.push(socket); return socket;
