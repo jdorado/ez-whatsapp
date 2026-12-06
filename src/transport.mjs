@@ -49,12 +49,12 @@ export async function createTransport(store, lib = baileys, options = {}) {
       });
       return { message: await store.readMessage(row), recovery };
     },
-    async start() { await removeQR(); connect(); },
+    async start() { await removeQR(); await connect(); },
     async setup() {
       await events;
       if (!stopped && status.state === 'needs-link' && !auth.state.creds.me) {
         attempts = 0; pairingRestarts = 0;
-        connect();
+        await connect();
       }
       return api.status();
     },
@@ -86,7 +86,7 @@ export async function createTransport(store, lib = baileys, options = {}) {
         auth = await authState(store.dir, lib, true);
         await auth.save();
         attempts = 0; pairingRestarts = 0;
-        connect();
+        await connect();
         return api.status();
       } catch (error) { fatal(); throw error; }
     },
@@ -113,11 +113,15 @@ export async function createTransport(store, lib = baileys, options = {}) {
       return { id: result?.key?.id };
     }
   };
-  function connect() {
+  async function connect() {
     if (stopped) return;
     status = { ...status, connected: false, state: 'connecting' };
+    // The pinned Baileys build hardcodes a WhatsApp Web revision that WhatsApp eventually rejects (close code 405);
+    // ask WhatsApp for the current one on every connect. On fetch failure or timeout Baileys returns its bundled version.
+    const { version } = await lib.fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10000) });
+    if (stopped) return;
     socket = lib.default({
-      auth: auth.state, logger, markOnlineOnConnect: false, emitOwnEvents: false,
+      auth: auth.state, logger, version, markOnlineOnConnect: false, emitOwnEvents: false,
       getMessage: async key => key.id ? await readJSON(store.path(`outgoing/${hash(key.id)}.json`), undefined) : undefined
     });
     const current = socket;

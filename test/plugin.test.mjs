@@ -122,12 +122,13 @@ test('provider events create private QR, pin identity, capture messages and reje
   const lib = await import('@whiskeysockets/baileys');
   const { createTransport } = await import('../src/transport.mjs');
   let socket, config;
-  const provider = { ...lib, default: options => {
+  const provider = { ...lib, fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }), default: options => {
     config = options;
     socket = { ev: new EventEmitter(), user: { id: '15551230000:1@s.whatsapp.net', name: 'Test' }, end() {} };
     return socket;
   } };
   const transport = await createTransport(f.store, provider); await transport.start();
+  assert.deepEqual(config.version, [2, 3000, 1], 'socket must use the WhatsApp Web version WhatsApp currently serves');
   const until = async predicate => {
     for (let i = 0; i < 200; i++) { if (await predicate()) return; await new Promise(r => setTimeout(r, 5)); }
     assert.fail('Expected event did not settle');
@@ -141,7 +142,7 @@ test('provider events create private QR, pin identity, capture messages and reje
   const actualConfig = { ...lib.DEFAULT_CONNECTION_CONFIG, ...config };
   const encodeRegistration = options => Buffer.from(lib.proto.ClientPayload.encode(
     lib.generateRegistrationNode(config.auth.creds, options)).finish());
-  assert.deepEqual(encodeRegistration(actualConfig), encodeRegistration(lib.DEFAULT_CONNECTION_CONFIG));
+  assert.deepEqual(encodeRegistration(actualConfig), encodeRegistration({ ...lib.DEFAULT_CONNECTION_CONFIG, version: config.version }));
   assert.equal(Object.hasOwn(config, 'syncFullHistory'), false);
   assert.equal(Object.hasOwn(config, 'shouldSyncHistoryMessage'), false);
 
@@ -182,7 +183,7 @@ test('provider events create private QR, pin identity, capture messages and reje
   socket.ev.emit('messages.upsert', { type: 'notify', messages: [{ key: { id: 'inbound', remoteJid: '15551234567@s.whatsapp.net', fromMe: false }, message: { conversation: 'hello' } }] });
   await until(async () => (await f.store.messages()).messages.length === 1);
   await transport.close();
-  const other = { ...provider, default: opts => { const s = provider.default(opts); s.user.id = '15559999999:1@s.whatsapp.net'; return s; } };
+  const other = { ...provider, fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }), default: opts => { const s = provider.default(opts); s.user.id = '15559999999:1@s.whatsapp.net'; return s; } };
   const replacement = await createTransport(f.store, other); await replacement.start();
   socket.ev.emit('connection.update', { connection: 'open' });
   await until(() => replacement.status().state === 'account-mismatch');
@@ -285,7 +286,7 @@ test('repair replaces only revoked auth, excludes concurrent resets and stale so
   const lib = await import('@whiskeysockets/baileys');
   const { createTransport } = await import('../src/transport.mjs');
   const sockets = [], configs = [];
-  const provider = { ...lib, default: config => {
+  const provider = { ...lib, fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }), default: config => {
     const socket = { ev: new EventEmitter(), user: { id: '15551230000:1@s.whatsapp.net' }, end() {} };
     sockets.push(socket); configs.push(config); return socket;
   } };
@@ -350,7 +351,7 @@ test('unlinked failure stops until explicit setup; connected auth retains reconn
   const lib = await import('@whiskeysockets/baileys');
   const { createTransport } = await import('../src/transport.mjs');
   const sockets = [], configs = [];
-  const provider = { ...lib, default: config => {
+  const provider = { ...lib, fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }), default: config => {
     configs.push(config);
     const s = { ev: new EventEmitter(), end() {} }; sockets.push(s); return s;
   } };

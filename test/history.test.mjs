@@ -71,7 +71,7 @@ test('requests preserve uncertainty, expire without retries and reject late resp
 test('socket commands scope history by account and native events never capture unsolicited history', async t => {
   const { store } = await fixture(t, false);
   const sockets = [];
-  const provider = { ...lib, default: config => {
+  const provider = { ...lib, fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }), default: config => {
     assert.equal(config.shouldSyncHistoryMessage, undefined);
     const socket = { ev: new EventEmitter(), user: { id: '15551230000:1@s.whatsapp.net' }, end() {},
       fetchMessageHistory: async () => 'session' };
