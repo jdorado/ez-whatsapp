@@ -117,8 +117,8 @@ export async function createTransport(store, lib = baileys, options = {}) {
     if (stopped) return;
     status = { ...status, connected: false, state: 'connecting' };
     // The pinned Baileys build hardcodes a WhatsApp Web revision that WhatsApp eventually rejects (close code 405);
-    // ask WhatsApp for the current one on every connect. On fetch failure Baileys returns its bundled version.
-    const { version } = await lib.fetchLatestWaWebVersion();
+    // ask WhatsApp for the current one on every connect. On fetch failure or timeout Baileys returns its bundled version.
+    const { version } = await lib.fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10000) });
     if (stopped) return;
     socket = lib.default({
       auth: auth.state, logger, version, markOnlineOnConnect: false, emitOwnEvents: false,
