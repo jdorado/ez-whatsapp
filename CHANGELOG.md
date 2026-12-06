@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.22
+
+- Connect with the WhatsApp Web version WhatsApp currently serves (looked up on every connect, 10 s bound, bundled version if the lookup fails). The version bundled in the pinned Baileys build went stale, and WhatsApp rejected it: every connect closed with code 405 and linked sessions stayed down. No re-pairing is needed; linked identity and state are unchanged.
+
 ## 0.1.0-beta.21
 
 - Serve inbox reads, event polls and startup recovery from a sequence-ordered index built once per process from the captured message files, which stay canonical. A poll that is behind the capture cursor now costs its page instead of re-reading every message, which kept a large profile's service at 100% CPU and its event cursor from ever catching up. Writes keep the index current; restart rebuilds it, and a corrupt message file still fails closed.
